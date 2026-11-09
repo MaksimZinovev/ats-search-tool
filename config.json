@@ -1,0 +1,8 @@
+{
+  "watch": [
+    { "domain": "jobmesh.io", "name": "jobmesh.io" },
+    { "domain": "jobs-au.jobflurry.com", "name": "jobflurry.com" },
+    { "domain": "au.thebigjobsite.com", "name": "thebigjobsite.com" },
+    { "domain": "www.jobleads.com", "name": "jobleads.com" }
+  ]
+}
