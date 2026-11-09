@@ -4,4 +4,8 @@ node_modules/
 .local/
 .pi/
 .ck/
+.atuin/
+.ckignore
+config.json
+/.impeccable
 .atuin/permissions.ai.toml
