@@ -229,7 +229,7 @@ const RW_KEY = "ats-reviewed-v1"; // ponytail: per-browser marks; move behind an
 const rvGet = (u) => lsGet(RW_KEY, {})[u];
 const RW_TIP = "rv: you have personally checked this posting. Stored in this browser; survives re-searches and refreshes.";
 
-const state = { k: "", l: "", or: false, platforms: [], rows: [], sort: "jobs", cfg: { brave: false, typesafe: false, ollama: false }, search: null, watch: [], watchReady: null, boards: { status: "off", items: [], asked: false }, boardsOpen: true };
+const state = { k: "", l: "", or: false, platforms: [], rows: [], sort: "jobs", cfg: { brave: false, typesafe: false, ollama: false }, search: null, watch: [], watchReady: null, boards: { status: "off", items: [], asked: false } };
 
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -511,7 +511,7 @@ function renderRows() {
     return vb - va;
   });
   $("#rows").innerHTML = state.rows.length ? rows.map((r) => `
-    <details class="prow ${r.status === "done" && !r.count && !r.capped && !r.warnings.length ? "zero" : ""}" data-pid="${esc(r.id)}" ${open.has(r.id) ? "open" : ""}>
+    <details name="job-board-results" class="prow ${r.status === "done" && !r.count && !r.capped && !r.warnings.length ? "zero" : ""}" data-pid="${esc(r.id)}" ${open.has(r.id) ? "open" : ""}>
       <summary>
         <span class="pname">${esc(r.name)}<span class="dom">${esc(r.domain)}</span>${r.region ? `<span class="region">${esc(r.region)}</span>` : ""}</span>
         <span class="counts ${r.second === "asking" ? "busy" : r.status}">${pagesText(r)}</span>
@@ -780,7 +780,8 @@ function renderBoards() {
   // the same bar as a platform row, so the section folds away like one
   const roles = `${clusters.length} ${clusters.length === 1 ? "role" : "roles"}`;
   const matchTxt = place ? `${matchN} match ${place}` : "—";
-  el.innerHTML = `<details class="prow boards" ${state.boardsOpen ? "open" : ""}>
+  const open = el.querySelector("details")?.open ?? !$("#rows .prow[open]");
+  el.innerHTML = `<details name="job-board-results" class="prow boards" ${open ? "open" : ""}>
     <summary>
       <span class="pname" data-tip="The other job boards we ask for every search: ${esc(list)}.">Other job boards</span>
       <span class="counts ${busy ? "busy" : ""}">${off ? "off" : busy ? "…" : roles}</span>
@@ -791,7 +792,6 @@ function renderBoards() {
     </summary>
     <div class="pbody">${body.join("")}</div>
   </details>`;
-  el.querySelector("details")?.addEventListener("toggle", (e) => { state.boardsOpen = e.target.open; });
 }
 
 // ---- history ----
