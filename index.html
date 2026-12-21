@@ -81,7 +81,10 @@
   .pill.sc-lo { background: #fce8e6; color: var(--err); }
   .pill.sc-un { color: var(--silver); } /* snippet-only or "unclear" — deliberately muted */
   .matches-table td.sc-blk { background: var(--bg); border: 1px dashed #d5a0a0; color: var(--err); cursor: help; } /* fetch blocked — loud, not a score */
-  .source { display: inline-block; color: var(--mid); background: var(--line); padding: 2px 6px; border-radius: 6px; margin-left: 4px; font-size: 11px; }
+  .posting-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .posting-result a { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+  .source-labels { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-left: auto; }
+  .source { color: var(--mid); background: var(--line); padding: 2px 6px; border-radius: 6px; font-size: 11px; }
   .work, .issue { grid-column: 1 / -1; font-size: 12px; }
   .work { color: var(--mid); }
   .issue { color: var(--err); }
@@ -464,7 +467,7 @@ function matchHtml(m, boards) {
   const locCell = bc && bc.loc != null ? fromBoard(bc.loc, locCls(bc.loc)) : m.verr ? blk : cell(m.loc, m.v ? locCls(m.loc) : "sc-un"); // m.v = verified from page
   const liveCell = bc && bc.live != null ? fromBoard(bc.live, liveCls(bc.live)) : m.verr ? blk : cell(m.live, m.v ? liveCls(m.live) : "sc-un");
   const labels = (m.sources || []).map(engine => `<span class="source">${engineNames[engine] || "Other providers"}</span>`).join("");
-  return `<tr class="${m.job != null && m.job < 3 ? "dim" : ""}"><td><a href="${esc(m.url)}" target="_blank">${esc(m.title || m.url)}</a>${labels}</td>${cell(m.rel, scoreCls(m.rel))}${cell(m.job, scoreCls(m.job))}${locCell}${liveCell}<td class="num"><input type="checkbox" class="rvbox" data-u="${esc(m.url)}" title="reviewed (stored in this browser)" ${rvGet(m.url) ? "checked" : ""}></td></tr>`;
+  return `<tr class="${m.job != null && m.job < 3 ? "dim" : ""}"><td><div class="posting-result"><a href="${esc(m.url)}" target="_blank">${esc(m.title || m.url)}</a>${labels ? `<span class="source-labels">${labels}</span>` : ""}</div></td>${cell(m.rel, scoreCls(m.rel))}${cell(m.job, scoreCls(m.job))}${locCell}${liveCell}<td class="num"><input type="checkbox" class="rvbox" data-u="${esc(m.url)}" title="reviewed (stored in this browser)" ${rvGet(m.url) ? "checked" : ""}></td></tr>`;
 }
 function matchBody(r) {
   if (r.status !== "done" && !r.matches.length) return "";
