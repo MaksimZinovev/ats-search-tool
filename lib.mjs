@@ -40,6 +40,19 @@ export const PLATFORMS = [
   ["ethicaljobs", "EthicalJobs", "ethicaljobs.com.au", "AU"],
 ].map(([id, name, domain, region]) => ({ id, name, domain, region: region || "", builtin: true, hidden: false }));
 
+export const extraDomains = Object.fromEntries(PLATFORMS
+  .filter(p => ["ashby", "workday", "workday3", "bamboohr"].includes(p.id))
+  .map(p => [p.id, p.domain]));
+
+export function supportsSearch({ platform, engine, domain, query, retry }) {
+  if (retry && engine !== "google") return false;
+  if (engine === "brave") return true;
+  return ["google", "bing"].includes(engine) && Object.hasOwn(extraDomains, platform)
+    && extraDomains[platform] === domain.toLowerCase()
+    && query.toLowerCase().startsWith("site:" + domain.toLowerCase() + " ")
+    && !/\bsite:/i.test(query.slice(5));
+}
+
 export function buildQuery(domain, keywords, location, orMode) {
   const kw = (keywords || "").trim();
   let terms;
@@ -189,26 +202,83 @@ const mapBoardRows = (rows) => (rows || []).map((x) => {
   return { title, url: x.url || "", content: x.content || "", ...meta, quote: boardQuote(x.content), key: boardKey(title, meta.location, boardFingerprint(x.content)) };
 });
 
-export async function brightDataSearch(query, key, max = 10) {
-  // Bright Data SERP API: one POST to /request carrying a Google search URL.
-  // key is the SERP API key; the zone name comes from BRIGHTDATA_SERP_ZONE (default "serp_api1").
-  // data_format "parsed_light" returns { organic: [{ title, link, description }] }, twice as fast as full JSON.
+async function brightPage(key, request, timeout = 30000) {
   const zone = process.env.BRIGHTDATA_SERP_ZONE || "serp_api1";
-  const num = Math.min(Math.max(max, 1), 10);
-  const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}&num=${num}&gl=au&hl=en`;
   const r = await fetch("https://api.brightdata.com/request", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ zone, url: googleUrl, format: "json", data_format: "parsed_light" }),
-    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ zone, format: "json", ...request }),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!r.ok) throw new Error(`brightdata ${r.status}`);
   const j = await r.json();
   // Response is { status_code, headers, body } where body is a JSON string
-  const data = typeof j.body === "string" ? JSON.parse(j.body) : j.body;
+  if (j.status_code && Number(j.status_code) !== 200) throw new Error(`brightdata ${j.status_code}`);
+  return typeof j.body === "string" ? JSON.parse(j.body) : j.body;
+}
+
+export async function brightDataSearch(query, key, max = 10) {
+  const num = Math.min(Math.max(max, 1), 10);
+  const url = `${googleUrl(query)}&num=${num}&gl=au&hl=en`;
+  const data = await brightPage(key, { url, data_format: "parsed_light" });
   // Parsed Light JSON: { organic: [{ title, link, description, ... }, ...] }
   const results = mapBoardRows((data.organic || []).map((x) => ({ title: x.title || "", url: x.link || "", content: x.description || "" })));
   return { count: results.length, results };
+}
+
+// Decode known search wrappers locally. Never fetch an arbitrary redirect target.
+function platformLink(link, domain) {
+  try {
+    let url = new URL(link);
+    if (["www.google.com", "google.com", "www.google.com.au"].includes(url.hostname) && url.pathname === "/url") {
+      url = new URL(url.searchParams.get("url") || url.searchParams.get("q"));
+    } else if (["www.bing.com", "bing.com"].includes(url.hostname) && url.pathname === "/ck/a") {
+      const target = url.searchParams.get("u") || "";
+      url = new URL(target.startsWith("a1") ? Buffer.from(target.slice(2), "base64url").toString() : target);
+    }
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    if (url.hostname === domain || url.hostname.endsWith("." + domain)) return url.href;
+  } catch { /* malformed or unresolved */ }
+  return null;
+}
+
+const normalizedQuery = q => q.trim().replace(/\s+/g, " ").toLowerCase();
+
+// One attempt per call so the browser can show progress and retain the first
+// page even if the second request fails.
+export async function platformSearch({ platform, engine = "brave", query, domain, key, retry = false }) {
+  if (!supportsSearch({ platform, engine, query, domain, retry })) throw new Error("Unsupported platform search");
+  let rows, capped, retryNeeded = false, warning = "";
+  if (engine === "brave") {
+    ({ results: rows, capped } = await braveSearch(query, key));
+  } else {
+    const google = engine === "google";
+    const data = google ? await brightPage(key, {
+      url: googleUrl(query) + "&num=10" + (retry ? "" : "&gl=au&hl=en"),
+      data_format: "parsed_light", headers: { "x-unblock-resolve-links": "all" },
+    }, 80000) : await brightPage(key, {
+      url: `https://www.bing.com/search?q=${encodeURIComponent(query)}&cc=au&setLang=en-AU`,
+      data_format: "parsed",
+    });
+    if (!Array.isArray(data?.organic)) throw new Error("Missing search results");
+    rows = data.organic;
+    capped = !!data.pagination?.next || rows.length >= 10;
+    const detected = data.general?.detected_query;
+    if (google && typeof detected === "string" && detected.trim() && normalizedQuery(query) !== normalizedQuery(detected)) {
+      if (retry) warning = "Google changed the search terms again.";
+      else retryNeeded = true;
+    }
+  }
+  const results = [];
+  for (const row of rows) {
+    const url = row?.link_resolved !== false && platformLink(row?.link || row?.url, domain.toLowerCase());
+    if (!url) {
+      capped = true;
+      continue;
+    }
+    results.push({ title: row.title || "", url, description: row.description || "" });
+  }
+  return { results, count: results.length, capped, retryNeeded, warning };
 }
 
 // The board's copy of a page in the search index can be older than the posting:
@@ -230,6 +300,52 @@ const stripHtml = (html) => String(html || "")
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ")
   .replace(/\s+/g, " ").trim().slice(0, 12000);
 
+const asList = value => Array.isArray(value) ? value : [value];
+const words = values => values.filter(v => typeof v === "string" && v.trim()).join(", ");
+function placeText(place) {
+  if (typeof place === "string") return place;
+  const address = place?.address || place;
+  return words([place?.name, place?.address, address?.addressLocality, address?.addressRegion,
+    address?.addressCountry?.name || address?.addressCountry]);
+}
+
+// Some sites render the posting in JavaScript but include the job data in
+// the initial HTML. Read only JSON, never the code that renders the page.
+export function pageText(html, url = "") {
+  const visible = stripHtml(html);
+  const ashbyId = /^https:\/\/jobs\.ashbyhq\.com\/[^/]+\/([^/?#]+)/i.exec(url)?.[1];
+  const jobs = [];
+  let ashby;
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    try {
+      if (/\btype\s*=\s*["']application\/ld\+json["']/i.test(attrs)) {
+        for (const node of asList(JSON.parse(body))) {
+          for (const job of asList(node?.["@graph"] ?? node)) {
+            if (asList(job?.["@type"]).includes("JobPosting")) jobs.push(job);
+          }
+        }
+      } else if (ashbyId) {
+        // Ashby's structured address can be empty even when the posting says Remote.
+        const data = /^\s*window\.__appData\s*=\s*(\{.*?\})\s*;/s.exec(body);
+        const posting = data && JSON.parse(data[1])?.posting;
+        if (posting?.id === ashbyId) ashby = posting;
+      }
+    } catch { /* Ignore malformed metadata and keep the readable page. */ }
+  }
+  // A listing with many jobs is not evidence about any one of them.
+  if (jobs.length !== 1 && !ashby) return visible;
+  const job = jobs.length === 1 ? jobs[0] : {};
+  const location = words([ashby?.locationName, ashby?.workplaceType, job.jobLocationType,
+    ...asList(job.jobLocation).map(placeText)]);
+  const applicants = words(asList(job.applicantLocationRequirements).map(placeText));
+  const details = stripHtml(words([job.title || ashby?.title, job.hiringOrganization?.name,
+    location && "Location: " + location, applicants && "Applicant locations: " + applicants,
+    typeof job.validThrough === "string" && "Valid through: " + job.validThrough]));
+  const description = job.description || ashby?.descriptionHtml;
+  const text = typeof description === "string" ? stripHtml(description) : "";
+  return [details, visible, visible.includes(text) ? "" : text].filter(Boolean).join("\n").slice(0, 12000);
+}
+
 // One page read past more than the Ollama fetcher: the free GET first (every
 // reader it satisfies protects the quota), Ollama second (the key is already in
 // .env, no process spawn), a locally installed lightpanda third (it renders like
@@ -247,7 +363,7 @@ async function plainGet(url) {
       const r = await fetch(url, { headers: { "User-Agent": ua, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(15000) });
       const body = await r.text();
       if (WALL.test(body)) continue; // a challenge wears any status; it is not a verdict
-      if (r.ok) return { ok: true, content: stripHtml(body) };
+      if (r.ok) return { ok: true, content: pageText(body, r.url || url) };
       if (r.status === 404 || r.status === 410) return { ok: false, status: r.status, final404: true }; // the origin says gone
       continue; // 403/429/5xx and friends are blocked or transient, try the next reader
     } catch { continue; }
@@ -367,7 +483,7 @@ async function bravePage(query, key, offset) {
   const url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=20&offset=${offset}`;
   // ponytail: one 429 retry with 1.2s backoff; real queue if heavy use ever needs it
   for (let attempt = 0; ; attempt++) {
-    const r = await fetch(url, { headers: { "X-Subscription-Token": key, Accept: "application/json" } });
+    const r = await fetch(url, { headers: { "X-Subscription-Token": key, Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
     if (r.status === 429 && attempt === 0) {
       await new Promise((s) => setTimeout(s, 1200));
       continue;
@@ -407,6 +523,62 @@ if (process.argv[1]?.endsWith("lib.mjs")) {
   assert.equal(buildQuery("x.com", 'weird "quotes"', "  ", false), 'site:x.com "weird quotes"');
   assert.equal(buildQuery("x.com", "engineer", "Sydney", true), 'site:x.com "engineer" Sydney');
   assert.ok(braveUrl("a b").endsWith(encodeURIComponent("a b")));
+  const domain = "jobs.ashbyhq.com";
+  const query = buildQuery(domain, "QA Automation Engineer", "remote", false);
+  const job = `https://${domain}/ideasoft/c8412ade-9722-4da1-bf7e-cc784d363849`;
+  const request = { platform: "ashby", domain, query, engine: "google", key: "test" };
+  for (const change of [{ platform: "lever" }, { platform: "custom" }, { engine: "unknown" },
+    { domain: "other.test" }, { query: query + " OR site:other.test" }, { engine: "bing", retry: true }]) {
+    assert.equal(supportsSearch({ ...request, ...change }), false);
+  }
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  let page;
+  globalThis.fetch = async (_, options) => {
+    calls.push(JSON.parse(options.body));
+    if (page instanceof Error) throw page;
+    return Response.json({ status_code: 200, body: JSON.stringify(page) });
+  };
+  try {
+    for (const detected_query of [query, undefined, "", query.toUpperCase().replaceAll(" ", "   ")]) {
+      page = { general: { detected_query }, organic: [] };
+      const empty = await platformSearch(request);
+      assert.equal(empty.retryNeeded, false);
+      assert.equal(empty.count, 0);
+    }
+    assert.equal(calls.length, 4);
+    page = { general: { detected_query: domain + " QA Automation Engineer remote" },
+      organic: [{ link: `https://${domain}/ideasoft` }, { link: job + "/bad", link_resolved: false },
+        { link: `https://${domain}.invalid/` }, { link: "javascript:alert(1)" }] };
+    const first = await platformSearch(request);
+    assert.ok(first.retryNeeded && first.capped);
+    assert.equal(first.count, 1);
+    assert.equal(new URL(calls.at(-1).url).searchParams.get("gl"), "au");
+    assert.equal(calls.at(-1).data_format, "parsed_light");
+    page = { general: { detected_query: query }, organic: [{ link: googleUrl(job).replace("/search?", "/url?") }] };
+    const second = await platformSearch({ ...request, retry: true });
+    assert.equal(calls.at(-1).url, googleUrl(query) + "&num=10");
+    assert.equal(second.results[0].url, job);
+    assert.ok(!second.retryNeeded && !second.warning);
+    const or = { ...request, query: buildQuery(domain, "QA Automation Engineer,tester", "remote", true) };
+    assert.ok((await platformSearch(or)).retryNeeded);
+    const changed = await platformSearch({ ...or, retry: true });
+    assert.ok(changed.warning && !changed.retryNeeded);
+    page = new Error("timeout");
+    const before = calls.length;
+    await assert.rejects(platformSearch(request), /timeout/);
+    await assert.rejects(platformSearch({ ...request, retry: true }), /timeout/);
+    assert.equal(calls.length, before + 2);
+    page = { organic: [{ link: "https://www.bing.com/ck/a?u=a1" + Buffer.from(job).toString("base64url") },
+      { link: `https://team.${domain}/jobs?id=42` }] };
+    const bing = await platformSearch({ ...request, engine: "bing" });
+    assert.equal(calls.at(-1).data_format, "parsed");
+    assert.deepEqual(bing.results.map(r => r.url), [job, `https://team.${domain}/jobs?id=42`]);
+    page = { error: "bad response" };
+    await assert.rejects(platformSearch(request), /Missing search results/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
   // second channel: watch list falls back to the defaults, and keeps the config's shape
   assert.deepEqual(loadWatch("/nonexistent/config.json"), DEFAULT_WATCH);
   assert.equal(loadWatch("/nonexistent/config.json")[1].name, "jobflurry.com");
@@ -461,5 +633,26 @@ if (process.argv[1]?.endsWith("lib.mjs")) {
   assert.ok(!GONE.test("Senior QA Engineer working with modern CI/CD pipelines in Sydney."));
   // the free GET reads HTML: the tags go, the words stay
   assert.equal(stripHtml("<div>Led QA<br>team</div><script>tracking()</script><style>.x{}</style>"), "Led QA team");
+  const metadata = data => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+  const posting = { "@type": "JobPosting", title: "QA Engineer", description: "<p>Test REST APIs</p>" };
+  const ashby = `<script nonce="a">window.__appData = ${JSON.stringify({
+    posting: { id: "id", locationName: "Remote" }, organization: { theme: "Unrelated benefits" },
+  })}; window.unrelated = true;</script>`;
+  const shell = metadata(posting) + ashby;
+  assert.equal(pageText(shell, "https://jobs.ashbyhq.com/team/id"), "QA Engineer, Location: Remote\nTest REST APIs");
+  assert.doesNotMatch(pageText(shell, "https://jobs.ashbyhq.com/team/other"), /Remote/);
+  assert.doesNotMatch(pageText(shell, "https://example.org/team/id"), /Remote/);
+  const graph = metadata([{ "@graph": [{ "@type": "Organization" }, {
+    ...posting, "@type": ["JobPosting"], jobLocationType: "TELECOMMUTE",
+    jobLocation: [{ address: { addressLocality: "Sydney", addressCountry: "AU" } }],
+    applicantLocationRequirements: [{ name: "Australia" }],
+  }] }]);
+  const graphText = pageText(graph + "<p>Test REST APIs</p><p>This job is no longer available.</p>");
+  assert.match(graphText, /TELECOMMUTE, Sydney, AU, Applicant locations: Australia/);
+  assert.equal(graphText.match(/Test REST APIs/g).length, 1);
+  assert.ok(GONE.test(graphText));
+  assert.equal(pageText('<script type="application/ld+json">{oops}</script><p>Plain page</p>'), "Plain page");
+  assert.equal(pageText(metadata([posting, posting]) + "<p>All jobs</p>"), "All jobs");
+  assert.equal(pageText("<p>Plain page</p><script>tracking()</script>"), "Plain page");
   console.log("lib self-check OK");
 }

@@ -8,3 +8,4 @@ node_modules/
 .ckignore
 config.json
 /.impeccable
+.atuin/permissions.ai.toml
