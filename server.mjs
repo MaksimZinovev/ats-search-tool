@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PLATFORMS, braveSearch, secondSearch, loadWatch, checkPostings, publicUrl } from "./lib.mjs";
+import { PLATFORMS, extraDomains, supportsSearch, platformSearch, braveSearch, secondSearch, loadWatch, checkPostings, publicUrl, pageText } from "./lib.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8787;
@@ -21,6 +21,7 @@ if (existsSync(join(ROOT, ".env"))) {
   }
 }
 const BRAVE = process.env.BRAVE_API_KEY || "";
+const BRIGHT = process.env.BRIGHTDATA_SERP_API_KEY || "";
 const TYPESAFE = process.env.TYPESAFE_API_KEY || "";
 const OLLAMA = process.env.OLLAMA_API_KEY || "";
 
@@ -102,16 +103,6 @@ async function typesafeScores(body) {
 }
 
 // ---- verify pass: fetch posting pages, re-score loc+live from real page content ----
-// ponytail: crude tag-strip instead of a DOM parser; the model reads flattened text fine.
-function pageText(html) {
-  return html
-    .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, "\"")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ").trim().slice(0, 12000);
-}
 
 async function verifyPages(body) {
   const urls = (Array.isArray(body.urls) ? body.urls : []).slice(0, 10); // cap: one expand verifies the top 10
@@ -134,8 +125,8 @@ async function verifyPages(body) {
         const fSeg = new URL(fin).pathname.split("/").filter(Boolean);
         if (!fSeg.includes(oSeg[oSeg.length - 1])) gone = true;
         else {
-          page = pageText(await p.text());
-          if (page.length < 400) err = "page nearly empty, likely a bot check"; // challenge pages strip to a stub
+          page = pageText(await p.text(), fin);
+          if (page.length < 400) err = "too little readable text to check the posting";
         }
       }
     } catch (e) {
@@ -201,12 +192,13 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && u.pathname === "/api/config")
       // boards: can any search engine answer? each engine joins on its own key
-      return send(200, { brave: !!BRAVE, typesafe: !!TYPESAFE, ollama: !!OLLAMA, boards: !!(OLLAMA || process.env.BRIGHTDATA_SERP_API_KEY || BRAVE) });
+      return send(200, { brave: !!BRAVE, google: !!BRIGHT, bing: !!BRIGHT, extraDomains,
+        typesafe: !!TYPESAFE, ollama: !!OLLAMA, boards: !!(OLLAMA || BRIGHT || BRAVE) });
     if (req.method === "GET" && u.pathname === "/api/watch")
       return send(200, loadWatch(join(ROOT, "config.json")));
     if (req.method === "GET" && u.pathname === "/api/second") {
       // the search runs when ANY engine has a key; secondSearch skips the ones that do not
-      if (!(OLLAMA || process.env.BRIGHTDATA_SERP_API_KEY || BRAVE)) return send(200, { disabled: true });
+      if (!(OLLAMA || BRIGHT || BRAVE)) return send(200, { disabled: true });
       try {
         return send(200, await secondSearch(u.searchParams.get("q") || "", OLLAMA, Number(u.searchParams.get("max")) || 10));
       } catch (e) {
@@ -216,9 +208,19 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && u.pathname === "/api/platforms")
       return send(200, PLATFORMS);
     if (req.method === "GET" && u.pathname === "/api/count") {
-      if (!BRAVE) return send(200, { disabled: true });
+      const params = u.searchParams;
+      const query = params.get("q") || "";
+      const platform = params.get("platform");
+      const engine = params.get("engine") ?? "brave";
+      const retry = params.get("retry") === "1";
+      const domain = /^site:(\S+) /i.exec(query)?.[1] || "";
+      const search = { platform, engine, query, domain, retry };
+      if (!supportsSearch(search) || (platform && !domain) || (params.has("retry") && !retry))
+        return send(400, { error: "Unsupported platform search" });
+      const key = engine === "brave" ? BRAVE : BRIGHT;
+      if (!key) return send(200, { disabled: true });
       try {
-        return send(200, await braveSearch(u.searchParams.get("q") || "", BRAVE));
+        return send(200, platform ? await platformSearch({ ...search, key }) : await braveSearch(query, key));
       } catch (e) {
         return send(200, { error: String(e.message || e).slice(0, 80) }); // a rate hit reads as the error row, not "undefined pages"
       }

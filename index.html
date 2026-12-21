@@ -22,7 +22,7 @@
   header .lead code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: var(--ink2); color: var(--line); border-radius: 9999px; padding: 1px 7px; }
   #platCount { color: var(--bg); font-weight: 500; }
   #banner { margin: 6px 0 0; color: #f6c177; font-size: 14px; }
-  main { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 14px 24px 40px; }
+  main { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 16px; padding: 14px 24px 40px; }
   aside { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
   .panel, details { background: var(--snow); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
   h2 { font-size: 11px; margin: 0 0 10px; color: var(--stone); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; }
@@ -43,8 +43,8 @@
   #sortBtns button { padding: 4px 12px; font-size: 11px; border-color: transparent; background: transparent; color: var(--stone); }
   #sortBtns button:hover { color: var(--ink2); background: transparent; }
   #sortBtns button.active { background: var(--line); color: var(--ink2); border-color: var(--line); }
-  .grid-header, .prow summary { display: grid; grid-template-columns: minmax(160px, 1fr) 80px 80px minmax(140px, auto); gap: 10px; align-items: center; padding: 8px 12px; }
-  .grid-header { color: var(--stone); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 500; border-bottom: 1px solid var(--line); padding-left: 28px; }
+  .grid-header, .prow summary { display: grid; grid-template-columns: minmax(140px, 1fr) 80px 94px clamp(165px, 100vw - 980px, 330px); gap: 10px; align-items: center; padding: 8px 12px; }
+  .grid-header { margin-inline: 15px; color: var(--stone); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 500; border-bottom: 1px solid var(--line); padding-left: 28px; }
   .grid-header span:nth-child(2), .grid-header span:nth-child(3), .prow summary .counts { text-align: right; }
   .grid-header [data-tip] { margin-left: 0; }
   .prow { border-bottom: 1px solid var(--line); }
@@ -56,17 +56,16 @@
   .prow[open] summary::before { content: "▾"; }
   .prow.zero summary { opacity: .55; }
   .pbody { padding: 2px 12px 12px 26px; }
-  .pname { font-weight: 500; }
+  .pname { font-weight: 500; overflow-wrap: anywhere; }
   .dom { font-weight: 400; color: var(--stone); font-size: 11px; margin-left: 6px; }
   .region { font-size: 11px; font-weight: 500; background: var(--line); color: var(--ink2); border-radius: 9999px; padding: 2px 8px; margin-left: 8px; white-space: nowrap; }
   .counts { margin-left: auto; font-family: ui-monospace, Menlo, monospace; font-size: 14px; white-space: nowrap; color: var(--mid); }
   .counts.dot { animation: pulse 1s infinite; }
   .counts.err { color: var(--err); font-size: 11px; }
   @keyframes pulse { 50% { opacity: .4; } }
-  .links { display: flex; gap: 6px; align-items: center; }
-  .links a { color: var(--ink2); text-decoration: none; font-size: 14px; }
+  .links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; }
+  .links a { color: var(--ink2); text-decoration: none; font-size: 12px; }
   .links a:hover { text-decoration: underline; }
-  .links a.g { border: 1px solid var(--line2); border-radius: 9999px; padding: 1px 8px; font-weight: 500; }
   .rf { padding: 2px 9px; font-size: 14px; }
   .matches-table { width: 100%; border-collapse: collapse; margin-top: 2px; font-size: 14px; }
   .matches-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--stone); padding: 4px 8px; border-bottom: 1px solid var(--line); font-weight: 500; }
@@ -82,7 +81,13 @@
   .pill.sc-lo { background: #fce8e6; color: var(--err); }
   .pill.sc-un { color: var(--silver); } /* snippet-only or "unclear" — deliberately muted */
   .matches-table td.sc-blk { background: var(--bg); border: 1px dashed #d5a0a0; color: var(--err); cursor: help; } /* fetch blocked — loud, not a score */
-  .hint.vbusy { color: var(--mid); animation: pulse 1s infinite; }
+  .source { display: inline-block; color: var(--mid); background: var(--line); padding: 2px 6px; border-radius: 6px; margin-left: 4px; font-size: 11px; }
+  .work, .issue { grid-column: 1 / -1; font-size: 12px; }
+  .work { color: var(--mid); }
+  .issue { color: var(--err); }
+  .checking { display: flex; align-items: center; gap: 7px; width: fit-content; padding: 6px 9px; background: #e8f1ff; color: #214775; border-radius: 8px; font-weight: 600; }
+  .checking::before { content: ""; width: 12px; height: 12px; flex: none; border: 2px solid #b1c8e5; border-top-color: currentColor; border-radius: 50%; animation: spin .85s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .hint.warn { color: var(--err); }
   [data-tip] { position: relative; cursor: help; margin-left: 6px; }
   [data-tip]::after {
@@ -109,8 +114,12 @@
   .srcs a { color: var(--mid); text-decoration: underline; text-underline-offset: 2px; }
   .srcs .multi { color: var(--silver); }
   .busy { color: var(--mid); animation: pulse 1s infinite; }
-  .plat { display: grid; grid-template-columns: auto minmax(90px, 1.2fr) minmax(120px, 1fr) auto; gap: 6px; margin-bottom: 6px; align-items: center; }
-  .plat input { padding: 5px 10px; font-size: 11px; min-width: 0; }
+  .plat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(180px, 1.4fr) auto; gap: 4px 6px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .plat input[type=text] { padding: 4px 8px; font-size: 12px; min-width: 0; }
+  .plat label { margin: 0; font-size: 12px; cursor: pointer; }
+  .plat .extra { grid-column: 2 / -1; display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+  .extra small { margin-left: auto; color: var(--stone); font-size: 11px; }
+  .plat .hint { grid-column: 2 / -1; margin: 0; overflow-wrap: anywhere; }
   .plat button, #platAdd button { padding: 4px 10px; }
   #platAdd { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 10px; }
   .hint { font-size: 11px; color: var(--stone); margin-top: 8px; }
@@ -120,8 +129,31 @@
   #histClear { margin-top: 8px; width: 100%; }
   #empty { color: var(--silver); padding: 30px 10px; text-align: center; }
   footer { padding: 0 24px 24px; color: var(--silver); font-size: 11px; }
+  @media (max-width: 1165px) {
+    .grid-header, .prow summary, .prow.boards summary { grid-template-columns: minmax(0, 1fr) 80px 94px; }
+    .grid-header span:last-child { display: none; }
+    .links { grid-column: 1 / -1; justify-content: flex-start; }
+    .counts { white-space: normal; overflow-wrap: anywhere; }
+    .pbody { overflow-x: auto; padding-inline: 0; }
+    .matches-table { min-width: 470px; }
+  }
+  @media (max-width: 940px) {
+    main { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
+    #resultsHead { flex-wrap: wrap; }
+    #results, .prow { padding: 8px; }
+    .grid-header { margin-inline: 9px; }
+    .grid-header, .prow summary, .prow.boards summary { grid-template-columns: minmax(0, 1fr) 60px 82px; gap: 6px; padding-right: 0; }
+    .counts { font-size: 12px; }
+    .hist-item, #banner { overflow-wrap: anywhere; }
+    [data-tip]::after { max-width: calc(100vw - 90px); }
+  }
+  @media (max-width: 460px) {
+    .plat { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+    .plat [data-f=domain] { grid-column: 2 / -1; grid-row: 2; }
+    .plat .extra { grid-column: 1 / -1; padding-left: 8px; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .counts.dot, .hint.vbusy, .busy, .btn-busy { animation: none; }
+    .counts.dot, .checking::before, .busy, .btn-busy { animation: none; }
     [data-tip]::after { transition: none; }
   }
 </style>
@@ -129,7 +161,7 @@
 <body>
 <header>
   <h1>ATS Search Tool</h1>
-  <p class="lead">The role you want is probably on a company's Applicant Tracking System (ATS) right now, invisible to Seek and LinkedIn. This page runs Google <code>site:</code> searches across <span id="platCount">…</span> of them at once.</p>
+  <p class="lead">The role you want is probably on a company's Applicant Tracking System (ATS) right now, invisible to Seek and LinkedIn. Your selected engines search <span id="platCount">…</span> for jobs.</p>
   <div id="banner"></div>
 </header>
 <main>
@@ -144,19 +176,22 @@
       </label>
       <label class="or"><input type="checkbox" id="or"> Boolean OR mode (comma-separated terms)</label>
       <button id="searchBtn">Search</button>
+      <div class="hint" id="noPlatforms"></div>
       <div class="note tip-down" id="boardsNote" data-tip=""><span>other boards: on</span></div>
       <div class="hint howto">Click a platform row to expand it. An AI reads the results and grades every match from 0 (poor) to 4 (strong) on keywords, open-role odds, location and freshness. Dead or unreachable pages are labelled.</div>
       <div class="hint" id="quotaHint"></div>
     </section>
     <details>
       <summary id="platSum">Platforms</summary>
+      <button id="toggleEngines" type="button" style="margin-top:8px" disabled>Select all</button>
+      <div class="hint" id="paidEngines" hidden>Selecting all includes Google and Bing where available. Your next search may use paid requests.</div>
       <div id="platList"></div>
       <div id="platAdd">
         <input type="text" id="pn" placeholder="name">
         <input type="text" id="pd" placeholder="e.g. jobs.example.com">
         <button id="padd">+</button>
       </div>
-      <div class="hint">Untick = hide · ✕ = remove · ↻ on a row refreshes its count</div>
+      <div class="hint">Choose engines for your next search. ✕ removes the platform and all its engines. Other job boards use separate provider settings.</div>
       <button id="restoreBtn" style="width:100%;margin-top:8px">Restore defaults</button>
     </details>
     <details>
@@ -171,27 +206,27 @@
       <div id="sortBtns">
         <button data-sort="pages">pages</button>
         <button data-sort="jobs" class="active">jobs</button>
-        <button id="openAll" title="Your browser may block bulk popups; the rows then open one by one">Open all in tabs</button>
+        <button id="openAll" disabled title="One tab per engine in the displayed search. Your browser may block popups.">Open all in tabs</button>
       </div>
     </div>
-    <div class="grid-header"><span>platform</span><span data-tip="pages = results found on this platform (Brave site: search; exact up to 60, 60+ means more). Click a platform row to expand it.">pages</span><span data-tip="jobs = results that scored 3+ on the is-it-real scale. Expand a platform for ranked matches with rel/job/loc/live; loc and live get re-scored from the actual posting pages when you expand.">jobs</span><span></span></div>
-    <div id="rows"><div id="empty">Enter keywords and click Search. Links appear instantly; counts fill in per platform at about one per second.</div></div>
+    <div class="grid-header"><span>platform</span><span data-tip="Distinct pages found across selected engines. Partial counts cover only returned links. Click a row to expand it.">pages</span><span data-tip="jobs = results that scored 3+ on the is-it-real scale. Expand a platform for ranked matches with rel/job/loc/live; loc and live get re-scored from the actual posting pages when you expand.">jobs</span><span></span></div>
+    <div id="rows"><div id="empty">Enter keywords and click Search. Expand a platform to see its results.</div></div>
     <div id="boards"></div>
   </section>
 </main>
-<footer>Runs locally; nothing leaves this machine except the search queries sent to Brave and TypeSafe. No accounts; your API keys and history stay here. The free tier covers 2,000 Brave queries a month, about 1 to 3 per platform.</footer>
+<footer>Searches use the configured providers. TypeSafe receives search terms and result text for scoring. Posting checks contact job sites. Keys stay on the server. History stays in this browser.</footer>
 
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const PLAT_KEY = "ats-platforms-v2", HIST_KEY = "ats-history-v1", CACHE_KEY = "ats-cache-v1", TTL = 24 * 3600e3;
+const PLAT_KEY = "ats-platforms-v2", HIST_KEY = "ats-history-v1", CACHE_KEY = "ats-cache-v2", TTL = 24 * 3600e3;
 const RW_KEY = "ats-reviewed-v1"; // ponytail: per-browser marks; move behind an API only if sync is wanted
 const rvGet = (u) => lsGet(RW_KEY, {})[u];
 const RW_TIP = "rv: you have personally checked this posting. Stored in this browser; survives re-searches and refreshes.";
 
-const state = { k: "", l: "", or: false, platforms: [], rows: [], sort: "jobs", cfg: { brave: false, typesafe: false, ollama: false }, busy: false, watch: [], watchReady: null, boards: { status: "off", items: [], asked: false }, boardsOpen: true };
+const state = { k: "", l: "", or: false, platforms: [], rows: [], sort: "jobs", cfg: { brave: false, typesafe: false, ollama: false }, search: null, watch: [], watchReady: null, boards: { status: "off", items: [], asked: false }, boardsOpen: true };
 
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -208,100 +243,202 @@ function buildQuery(domain, keywords, location, orMode) {
 const braveUrl = (q) => `https://search.brave.com/search?q=${encodeURIComponent(q)}`;
 const googleUrl = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 
-// ---- cache (24h per query) ----
-function cacheGet(q) {
-  const c = lsGet(CACHE_KEY, {})[q];
-  return c && Date.now() - c.t < TTL ? c : null;
+// Search results expire independently. Scores are shared by engines for the same query.
+function cacheGet(key) {
+  const entry = lsGet(CACHE_KEY, {})[key];
+  return entry && Date.now() - entry.t < TTL ? entry : null;
 }
-function cachePut(q, r) {
-  const c = lsGet(CACHE_KEY, {});
-  c[q] = { t: Date.now(), count: r.count, capped: r.capped, jobs: r.jobs, matches: r.matches };
-  const keys = Object.keys(c);
-  if (keys.length > 500) for (const k of keys.sort((a, b) => c[a].t - c[b].t).slice(0, keys.length - 500)) delete c[k];
-  lsSet(CACHE_KEY, c);
+function cachePut(key, value) {
+  const cache = lsGet(CACHE_KEY, {});
+  if (value) cache[key] = { t: Date.now(), ...value };
+  else delete cache[key];
+  const keys = Object.keys(cache);
+  if (keys.length > 500) for (const k of keys.sort((a,b) => cache[a].t - cache[b].t).slice(0, keys.length - 500)) delete cache[k];
+  lsSet(CACHE_KEY, cache);
 }
 
-// ---- per-row pipeline (search loop + ↻ refresh) ----
-async function fetchRow(r, skipCache = false) {
-  const c = !skipCache && cacheGet(r.query);
-  if (c) { Object.assign(r, c, { status: "done" }); renderRows(); askIfEmpty(r); return; }
-  if (!state.cfg.brave) { r.status = "err"; r.err = "no Brave key"; renderRows(); return; }
-  r.status = "dot"; renderRows();
+function postingUrl(link, row) {
   try {
-    const res = await fetch(`/api/count?q=${encodeURIComponent(r.query)}`).then((x) => x.json());
-    if (res.disabled) { r.status = "err"; r.err = "no Brave key"; renderRows(); return; }
-    if (res.error) { r.status = "err"; r.err = res.error; renderRows(); return; } // the count never came back
-    r.count = res.count; r.capped = res.capped; r.matches = []; r.jobs = null;
-    if (state.cfg.typesafe && res.results?.length) {
-      const ai = await fetch("/api/ai", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: r.query, keywords: state.k, location: state.l, results: res.results }),
-      }).then((x) => x.json());
-      if (!ai.disabled && ai.scores) {
-        r.matches = res.results.map((m, i) => {
-          const s = ai.scores.find((x) => x.i === i);
-          return { title: m.title, url: m.url, job: s?.job ?? null, rel: s?.rel ?? null, loc: s?.loc ?? null, live: s?.live ?? null, v: false };
-        }).sort((a, b) => (b.rel ?? -1) - (a.rel ?? -1));
-        r.jobs = r.matches.filter((m) => (m.job ?? 0) >= 3).length; // ≥3 on 0–4 rubric = real posting
-      }
+    const url = new URL(link);
+    const domain = row.domain.toLowerCase();
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+        !(url.hostname === domain || url.hostname.endsWith("." + domain))) return null;
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_.*|gclid|fbclid|msclkid|gh_src|ashby_source|ashby_src)$/i.test(key)) url.searchParams.delete(key);
     }
-    r.status = "done"; cachePut(r.query, r);
-  } catch (e) { r.status = "err"; r.err = String(e.message || e).slice(0, 60); }
+    if (url.hostname === "jobs.ashbyhq.com") {
+      url.pathname = url.pathname.replace(/^(\/[^/]+\/[^/]+)\/application\/?$/, "$1").replace(/\/$/, "");
+    }
+    url.searchParams.sort();
+    return url.href;
+  } catch { return null; }
+}
+function mergePages(r) {
+  const pages = new Map();
+  for (const engine of r.engines) {
+    const response = r.pages[engine];
+    if (!response) continue;
+    if (response.capped) r.capped = true;
+    for (const item of response.results) {
+      const url = postingUrl(item.url, r);
+      if (!url) { r.capped = true; continue; }
+      if (!pages.has(url)) pages.set(url, { ...item, url, sources: [], ...r.scores[url] });
+      const match = pages.get(url);
+      if (!match.sources.includes(engine)) match.sources.push(engine);
+    }
+  }
+  r.matches = [...pages.values()];
+  r.count = r.matches.length;
+}
+
+const current = r => state.rows.includes(r);
+let braveQueue = Promise.resolve();
+async function fetchEngine(r, engine, fresh) {
+  const key = engine + r.cacheKey;
+  const name = engineNames[engine];
+  const params = new URLSearchParams({ q: r.query, platform: r.id, engine });
+  async function request() {
+    const res = await fetch("/api/count?" + params, { signal: AbortSignal.timeout(100000) }).then(x => x.json());
+    if (!Array.isArray(res.results) || res.disabled || res.error) throw new Error("Search failed");
+    return res;
+  }
+  try {
+    if (fresh) cachePut(key, null);
+    const hit = cacheGet(key);
+    if (hit?.engine === engine) {
+      r.pages[engine] = hit;
+      return;
+    }
+    let page;
+    if (engine === "brave") {
+      const pending = braveQueue.then(() => current(r) ? request() : null);
+      braveQueue = pending.catch(() => null).then(result => result && sleep(350));
+      page = await pending;
+    } else page = await request();
+    if (!current(r)) return;
+    r.pages[engine] = page;
+    if (engine === "google" && page.retryNeeded) {
+      r.pending[engine] = "Retrying Google without regional settings…";
+      mergePages(r); renderRows();
+      params.set("retry", "1");
+      try {
+        const next = await request();
+        if (!current(r)) return;
+        page.results.push(...next.results);
+        page.capped ||= next.capped;
+        page.warning = next.warning;
+      } catch { page.warning = "Google retry failed."; }
+    }
+    if (!current(r)) return;
+    if (page.warning) { r.warnings.push(page.warning); r.capped = true; }
+    else cachePut(key, { engine, results: page.results, capped: page.capped });
+  } catch {
+    r.warnings.push(name + " failed.");
+    r.capped = true;
+  } finally {
+    if (current(r)) {
+      delete r.pending[engine];
+      mergePages(r); renderRows();
+    }
+  }
+}
+async function postScores(path, body) {
+  const res = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(90000),
+  }).then(x => x.json());
+  if (!res.scores?.length) throw new Error("No scores");
+  return res.scores;
+}
+function saveScores(r) {
+  for (const { url, job, rel, loc, live, v, gone } of r.matches) {
+    if (job != null) r.scores[url] = { job, rel, loc, live, v, gone, t: r.scores[url]?.t ?? Date.now() };
+  }
+  cachePut(r.cacheKey, { scores: r.scores });
+}
+async function fetchRow(r, fresh = false) {
+  if (fresh) cachePut(r.cacheKey, null);
+  r.scores = state.cfg.typesafe && cacheGet(r.cacheKey)?.scores || {};
+  for (const url in r.scores) if (Date.now() - r.scores[url].t >= TTL) delete r.scores[url];
+  r.pending = Object.fromEntries(r.engines.map(engine => [engine, "Searching " + engineNames[engine] + "…"]));
   renderRows();
-  askIfEmpty(r);
-}
-
-// verify pass: re-score loc/live from the real posting pages (runs on expand, top 10)
-async function verifyRow(r) {
-  if (r.vbusy || r.verified || !r.matches?.length) return;
-  r.verified = true; r.vbusy = true; renderRows();
-  try {
-    const urls = r.matches.filter((m) => !m.v).slice(0, 10).map((m) => m.url);
-    const res = await fetch("/api/verify", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ urls, keywords: state.k, location: state.l }),
-    }).then((x) => x.json());
-    for (const s of res.scores || []) {
-      const m = r.matches.find((x) => x.url === urls[s.i]);
-      if (!m) continue;
-      if (s.ok) {
-        if (s.gone) m.gone = true; // posting removed: redirects to a board page or says "no longer open"
-        m.loc = s.loc; m.live = s.live; m.v = true; m.verr = null;
+  await Promise.all(r.engines.map(engine => fetchEngine(r, engine, fresh)));
+  if (!current(r)) return;
+  if (!Object.keys(r.pages).length) {
+    r.status = "err"; renderRows(); return;
+  }
+  const missing = r.matches.filter(m => m.job == null);
+  if (missing.length && state.cfg.typesafe) {
+    r.pending.ai = "Scoring results…"; renderRows();
+    try {
+      const scores = await postScores("/api/ai", { query: r.query, keywords: r.k, location: r.l, results: missing });
+      if (!current(r)) return;
+      for (const { i, job, rel, loc, live } of scores) {
+        if (missing[i]) Object.assign(missing[i], { job, rel, loc, live });
       }
-      else m.verr = s.err; // blocked/timeout/404 — shown as ✕, never silently "unclear"
-    }
-  } catch (e) { /* snippet scores remain */ }
-  r.vbusy = false; cachePut(r.query, r); renderRows();
+      saveScores(r);
+    } catch { /* Keep links when scoring fails. */ }
+    delete r.pending.ai;
+  }
+  if (!current(r)) return;
+  r.status = "done";
+  r.matches.sort((a, b) => (b.rel ?? -1) - (a.rel ?? -1));
+  if (r.matches.some(m => m.job == null)) r.warnings.push("Scores unavailable.");
+  else r.jobs = r.matches.filter(m => m.job >= 3).length;
+  renderRows();
+  if (!r.multi && !r.count && state.cfg.boards) await askRow(r, fresh);
+  if (current(r) && [...document.querySelectorAll(".prow[open]")].some(d => d.dataset.pid === r.id)) verifyRow(r);
 }
 
-// ---- search ----
-async function search() {
-  const k = state.k.trim();
-  if (!k || state.busy) return;
-  state.busy = true; $("#searchBtn").disabled = true;
-  state.rows = state.platforms.filter((p) => !p.hidden).map((p) => {
-    const q = buildQuery(p.domain, k, state.l, state.or);
-    return { id: p.id, name: p.name, domain: p.domain, region: p.region || "", query: q, bUrl: braveUrl(q), gUrl: googleUrl(q),
-      status: "link", count: null, capped: null, jobs: null, matches: [], err: null, second: null };
-  });
+async function verifyRow(r) {
+  if (r.status !== "done" || r.verified || !r.matches.length || r.jobs == null || !state.cfg.typesafe) return;
+  r.verified = true;
+  const targets = r.matches.slice(0, 10).filter(m => !m.v);
+  if (!targets.length) return;
+  r.vbusy = true; renderRows();
+  try {
+    const scores = await postScores("/api/verify", { urls: targets.map(m => m.url), keywords: r.k, location: r.l });
+    if (!current(r)) return;
+    for (const s of scores) {
+      const m = targets[s.i];
+      if (!m) continue;
+      if (s.ok) Object.assign(m, { gone: s.gone, loc: s.loc, live: s.live, v: true });
+      else m.verr = s.err || "unavailable";
+    }
+    if (targets.some(m => !m.v)) r.warnings.push("Some posting pages could not be checked.");
+    saveScores(r);
+  } catch { r.warnings.push("Posting check failed."); }
+  r.vbusy = false;
+  if (current(r)) renderRows();
+}
+
+function newRow({ id, name, domain, region, multi, engines, k, l, or }) {
+  const query = buildQuery(domain, k, l, or);
+  return { id, name, domain, region, multi, engines, k, l, or, query,
+    cacheKey: JSON.stringify([id, query, k, l, or]), status: "dot", count: null, jobs: null, pages: {}, matches: [], warnings: [], pending: {} };
+}
+function search() {
+  const { k, l, or } = state;
+  if (!k.trim() || !state.cfg.extraDomains) return;
+  state.search = { k, l, or };
+  state.rows = state.platforms.map(p => newRow({ ...p, k, l, or, engines: activeEngines(p), multi: platformEngines(p).length > 1 }))
+    .filter(r => r.engines.length);
   renderRows(); pushHistory();
-  runBoards(); // the other boards are asked on every search, in the background
-  for (const r of state.rows) { await fetchRow(r); await sleep(350); } // ponytail: crude 1qps pacing + server 429 retry
-  state.busy = false; $("#searchBtn").disabled = false;
+  runBoards();
+  for (const r of state.rows) fetchRow(r);
 }
 
 // ---- render ----
 function pagesText(r) {
-  if (r.status === "link") return "—";
-  if (r.status === "dot" || r.second === "asking") return "…";
+  if ((r.status === "dot" && !r.count) || r.second === "asking") return "…";
   if (r.status === "err") return esc(r.err || "error");
   if (r.count == null) return "—"; // a count that never came back is not "undefined"
-  const pW = r.capped || r.count !== 1 ? "pages" : "page";
-  return `${r.capped ? `${r.count}+` : r.count} ${pW}`;
+  return `${r.count} ${r.count === 1 ? "page" : "pages"}`;
 }
 function jobsText(r) {
   if (r.status === "dot" || r.second === "asking") return "…";
-  if (r.status !== "done" || r.jobs == null) return "—";
+  if (r.status !== "done") return "—";
+  if (r.jobs == null) return "unavailable";
   return `${r.jobs} ${r.jobs === 1 ? "job" : "jobs"}`;
 }
 function rowVal(r) { // sort value; null = keep original position
@@ -326,15 +463,15 @@ function matchHtml(m, boards) {
   // a board copy read the whole posting, so its scores beat a snippet score and a blocked fetch
   const locCell = bc && bc.loc != null ? fromBoard(bc.loc, locCls(bc.loc)) : m.verr ? blk : cell(m.loc, m.v ? locCls(m.loc) : "sc-un"); // m.v = verified from page
   const liveCell = bc && bc.live != null ? fromBoard(bc.live, liveCls(bc.live)) : m.verr ? blk : cell(m.live, m.v ? liveCls(m.live) : "sc-un");
-  return `<tr class="${(m.job ?? 0) < 3 ? "dim" : ""}"><td><a href="${esc(m.url)}" target="_blank">${esc(m.title || m.url)}</a></td>${cell(m.rel, scoreCls(m.rel))}${cell(m.job, scoreCls(m.job))}${locCell}${liveCell}<td class="num"><input type="checkbox" class="rvbox" data-u="${esc(m.url)}" title="reviewed (stored in this browser)" ${rvGet(m.url) ? "checked" : ""}></td></tr>`;
+  const labels = (m.sources || []).map(engine => `<span class="source">${engineNames[engine] || "Other providers"}</span>`).join("");
+  return `<tr class="${m.job != null && m.job < 3 ? "dim" : ""}"><td><a href="${esc(m.url)}" target="_blank">${esc(m.title || m.url)}</a>${labels}</td>${cell(m.rel, scoreCls(m.rel))}${cell(m.job, scoreCls(m.job))}${locCell}${liveCell}<td class="num"><input type="checkbox" class="rvbox" data-u="${esc(m.url)}" title="reviewed (stored in this browser)" ${rvGet(m.url) ? "checked" : ""}></td></tr>`;
 }
 function matchBody(r) {
-  if (r.status !== "done") return "";
+  if (r.status !== "done" && !r.matches.length) return "";
   const n = r.matches?.length || 0;
   const boards = new Map((state.boards.items || []).map((b) => [b.url, b])); // the same posting, seen through a board
   const notes = [];
-  if (r.vbusy) notes.push(`<div class="hint vbusy">fetching posting pages, verifying loc/live…</div>`);
-  else {
+  if (!r.vbusy && r.status === "done" && r.jobs != null) {
     const goneN = r.matches?.filter((m) => m.gone).length || 0;
     if (goneN) notes.push(`<div class="hint warn">⚠ ${goneN} of ${n} postings no longer exist: the page redirects to a board list, or states the role is no longer open. Live is forced to 0.</div>`);
     const bad = r.matches?.filter((m) => m.verr) || [];
@@ -343,16 +480,26 @@ function matchBody(r) {
       const left = bad.length - mirrored;
       notes.push(`<div class="hint warn">⚠ ${bad.length} of ${n} posting pages could not be fetched (${[...new Set(bad.map((m) => m.verr))].join(", ")}).${mirrored ? ` ${mirrored} took their location and freshness from the board copy instead.` : ""}${left ? ` ${left} show ✕ and keep their snippet scores.` : ""}</div>`);
     }
-    else if (r.matches?.some((m) => !m.v)) notes.push(`<div class="hint">loc/live above use search snippets only; expanding this row re-checks them on the actual posting pages${n > 10 ? " (top 10)" : ""}.${mirrored ? ` ${mirrored} took theirs from the board copy instead.` : ""}</div>`);
+    else if (!r.verified && r.matches?.some((m) => !m.v)) notes.push(`<div class="hint">loc/live above use search snippets only; expanding this row re-checks them on the actual posting pages${n > 10 ? " (top 10)" : ""}.${mirrored ? ` ${mirrored} took theirs from the board copy instead.` : ""}</div>`);
   }
   if (n) {
     const rvN = r.matches.filter((m) => rvGet(m.url)).length;
     return `<div class="hint rv-line">${rvN} of ${n} reviewed</div><table class="matches-table"><thead><tr><th>posting</th><th class="num" data-tip="${REL_TIP}">rel</th><th class="num" data-tip="${JOB_TIP}">job</th><th class="num" data-tip="${LOC_TIP}">loc</th><th class="num" data-tip="${LIVE_TIP}">live</th><th class="num" data-tip="${RW_TIP}">✓</th></tr></thead><tbody>${r.matches.map((m) => matchHtml(m, boards)).join("")}</tbody></table>${notes.join("")}`;
   }
-  if (r.count) return `<div class="hint">raw pages only; the TypeSafe key is off, so no job filtering or ranking</div>`;
-  return `<div class="hint">0 results on Brave; try the G link to double-check Google</div>`;
+  return `<div class="hint">No matching pages found.</div>`;
+}
+function headerStatus(work, checking, warnings = []) {
+  return (checking ? '<span class="work checking" role="status">Fetching posting pages… Checking location and whether jobs are open.</span>'
+    : work ? `<span class="work" role="status">${esc(work)}</span>` : "")
+    + (warnings.length ? `<span class="issue">${esc(warnings.join(" "))}</span>` : "");
+}
+function manualUrl(r, engine) {
+  if (engine === "brave") return braveUrl(r.query);
+  if (engine === "google") return googleUrl(r.query);
+  return "https://www.bing.com/search?q=" + encodeURIComponent(r.query);
 }
 function renderRows() {
+  $("#openAll").disabled = !state.rows.length;
   const open = new Set([...document.querySelectorAll(".prow[open]")].map((d) => d.dataset.pid)); // keep sections expanded across re-renders
   const rows = [...state.rows].sort((a, b) => {
     const va = rowVal(a), vb = rowVal(b);
@@ -361,22 +508,23 @@ function renderRows() {
     return vb - va;
   });
   $("#rows").innerHTML = state.rows.length ? rows.map((r) => `
-    <details class="prow ${r.status === "done" && !r.count ? "zero" : ""}" data-pid="${esc(r.id)}" ${open.has(r.id) ? "open" : ""}>
+    <details class="prow ${r.status === "done" && !r.count && !r.capped && !r.warnings.length ? "zero" : ""}" data-pid="${esc(r.id)}" ${open.has(r.id) ? "open" : ""}>
       <summary>
         <span class="pname">${esc(r.name)}<span class="dom">${esc(r.domain)}</span>${r.region ? `<span class="region">${esc(r.region)}</span>` : ""}</span>
         <span class="counts ${r.second === "asking" ? "busy" : r.status}">${pagesText(r)}</span>
         <span class="counts ${r.second === "asking" ? "busy" : r.status}">${jobsText(r)}</span>
         <span class="links">
-          <a href="${r.bUrl}" target="_blank">Brave↗</a>
-          <a class="g" href="${r.gUrl}" target="_blank" title="Open on Google">G</a>
-          <button class="rf" data-q="${esc(r.query)}" title="Refresh (clears 24h cache)">↻</button>
+          ${r.engines.map(engine => `<a href="${esc(manualUrl(r, engine))}" target="_blank">${engineNames[engine]}↗</a>`).join("")}
+          <button class="rf" data-pid="${esc(r.id)}" title="Refresh (clears 24h cache)">↻</button>
           <button class="btn-sm ${state.boards.status === "asking" ? "btn-busy" : ""}" data-tip="Asks the other job boards for results this search missed.">${state.boards.status === "asking" ? "looking…" : "look on other boards"}</button>
           ${skipMark(r)}
         </span>
+        ${headerStatus(r.second === "asking" ? "Trying other providers…" : Object.values(r.pending).join(" "), r.vbusy,
+          [...r.warnings, ...(r.capped && r.status !== "err" ? ["Partial counts."] : [])])}
       </summary>
-      <div class="pbody">${r.second === "asking" ? `<div class="hint busy">asking ${esc(r.domain)} for this one…</div>` : matchBody(r)}</div>
+      <div class="pbody">${r.second === "asking" ? "" : matchBody(r)}</div>
     </details>`).join("")
-    : `<div id="empty">Enter keywords and click Search. Links appear instantly; counts fill in per platform at about one per second.</div>`;
+    : `<div id="empty">Choose an available engine under Platforms to include platform results.</div>`;
 }
 
 // ---- other job boards: the second search channel ----
@@ -404,11 +552,12 @@ function cache2Put(q, items) {
 }
 
 // One second-channel search, graded by the same TypeSafe batch the platform rows use.
-async function secondResults(q, w, fresh) {
+async function secondResults(q, w, fresh, search, isCurrent) {
   if (!fresh) { const hit = cache2Get(q); if (hit) return hit; }
   const res = await fetch(`/api/second?q=${encodeURIComponent(q)}`).then((x) => x.json());
   if (res.disabled) throw new Error("no key");
   if (res.error) throw new Error(res.error);
+  if (!isCurrent()) return [];
   const raw = res.results || [];
   const items = raw.map((r) => ({
     title: r.title, url: r.url, domain: w.domain, name: w.name,
@@ -418,14 +567,14 @@ async function secondResults(q, w, fresh) {
   if (state.cfg.typesafe && items.length) {
     const ai = await fetch("/api/ai", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: q, keywords: state.k, location: state.l, results: raw.map((r) => ({ title: r.title, description: (r.content || "").slice(0, DESC_CHARS) })) }),
+      body: JSON.stringify({ query: q, keywords: search.k, location: search.l, results: raw.map((r) => ({ title: r.title, description: (r.content || "").slice(0, DESC_CHARS) })) }),
     }).then((x) => x.json());
     if (ai.scores) items.forEach((m, i) => {
       const s = ai.scores.find((x) => x.i === i);
       m.rel = s?.rel ?? null; m.job = s?.job ?? null; m.loc = s?.loc ?? null; m.live = s?.live ?? null;
     });
   }
-  if (!fresh) cache2Put(q, items);
+  if (isCurrent()) cache2Put(q, items);
   return items;
 }
 
@@ -469,9 +618,14 @@ function clusterBoards(items) {
 
 // Ask the other boards for this search. They are asked on every search; each one lands as it arrives.
 async function runBoards(fresh = false) {
+  const search = state.search;
+  if (!search) return;
+  const previous = state.boards;
+  const boards = state.boards = { status: "off", items: previous.search === search ? previous.items : [], search };
+  const isCurrent = () => state.boards === boards;
   const watch = state.watch.length ? state.watch : await (state.watchReady || Promise.resolve([])); // a search can start before the list is in
+  if (!isCurrent()) return;
   if (!state.cfg.boards || !watch.length) { state.boards.items = []; state.boards.status = "off"; renderBoardsNote(); renderBoards(); return; }
-  if (!state.k.trim()) return; // no keywords yet, so there is nothing to ask the boards for
   state.boards.asked = true;
   state.boards.status = "asking";
   state.boards.checked = "";
@@ -483,18 +637,18 @@ async function runBoards(fresh = false) {
   renderBoardsNote(); renderBoards();
   const got = new Map();
   await Promise.all(watch.map(async (w) => {
-    const q = buildQuery(w.domain, state.k, state.l, state.or);
+    const q = buildQuery(w.domain, search.k, search.l, search.or);
     try {
-      const items = await secondResults(q, w, fresh);
+      const items = await secondResults(q, w, fresh, search, isCurrent);
+      if (!isCurrent()) return;
       got.set(w.domain, items);
-      renderBoards();
-      renderRows(); // a platform row can now take its location and freshness from a board copy
-    } catch { state.boards.failed++; } // one board down does not stop the others
+    } catch { boards.failed++; } // one board down does not stop the others
   }));
+  if (!isCurrent()) return;
   for (const w of watch) if (!got.has(w.domain)) got.set(w.domain, prev.get(w.domain) || []);
   state.boards.items = [...got.values()].flat();
   state.boards.status = "on";
-  renderBoardsNote(); renderBoards();
+  renderBoardsNote(); renderBoards(); renderRows();
   checkBoardRows();
 }
 
@@ -502,6 +656,7 @@ async function runBoards(fresh = false) {
 // shows is a snapshot. Check the roles we are recommending most strongly, and
 // say what we could and could not confirm.
 async function checkBoardRows() {
+  const boards = state.boards;
   // the roles that claim to be open, the ones worth checking; a copy we already
   // checked keeps its verdict, so a repeat search asks nothing
   const rows = clusterBoards(state.boards.items.filter((m) => m.job == null || m.job >= 3)).filter((c) => (c.live ?? 0) >= 3 && !c.items[0].check).slice(0, 6);
@@ -512,7 +667,9 @@ async function checkBoardRows() {
   state.boards.checkFailed = false; // a rerun of the ask starts without the old failure claim
   renderBoards();
   try {
-    const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ urls }) }).then((r) => r.json());
+    const res = await fetch("/api/check", { signal: AbortSignal.timeout(90000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ urls }) }).then((r) => r.json());
+    if (state.boards !== boards) return;
+    if (!Array.isArray(res.states)) throw new Error("Check failed");
     const stats = { live: 0, gone: 0, unknown: 0 };
     for (const s of res.states || []) {
       const it = byUrl.get(s.url);
@@ -525,6 +682,7 @@ async function checkBoardRows() {
   } catch {
     // the check itself failed (server hiccup, network): say so — the row
     // scores below stay board-copy evidence, not verified verdicts
+    if (state.boards !== boards) return;
     state.boards.checkFailed = true;
   }
   state.boards.checked = "done";
@@ -532,27 +690,31 @@ async function checkBoardRows() {
 }
 
 // A platform row that Brave found empty asks for its own domain: the same platform, read by the provider.
-async function askRow(r) {
-  if (r.second) return;
+async function askRow(r, fresh) {
   r.second = "asking";
   renderRows();
   try {
-    const items = await secondResults(buildQuery(r.domain, state.k, state.l, state.or), { domain: r.domain, name: r.domain });
+    const items = await secondResults(r.query, { domain: r.domain, name: r.domain }, fresh, r, () => current(r));
+    if (!current(r)) return;
     r.second = "done";
-    if (items.length) {
-      r.count = items.length; r.capped = false;
-      r.matches = items.map((m) => ({ title: m.title, url: m.url, job: m.job, rel: m.rel, loc: m.loc, live: m.live, v: false }))
-        .sort((a, b) => (b.rel ?? -1) - (a.rel ?? -1));
-      r.jobs = r.matches.filter((m) => (m.job ?? 0) >= 3).length;
+    const seen = new Set();
+    for (const item of items) {
+      const url = postingUrl(item.url, r);
+      if (!url) { r.capped = true; continue; }
+      if (seen.has(url)) continue;
+      seen.add(url);
+      r.matches.push({ ...item, url, sources: ["fallback"], ...r.scores[url] });
     }
-  } catch { r.second = "err"; }
-  renderRows();
+    r.matches.sort((a, b) => (b.rel ?? -1) - (a.rel ?? -1));
+    r.count = r.matches.length;
+    r.jobs = r.matches.some(m => m.job == null) ? null : r.matches.filter(m => m.job >= 3).length;
+  } catch { r.second = "err"; r.warnings.push("Additional search failed."); }
+  if (current(r)) renderRows();
 }
-const askIfEmpty = (r) => { if (state.cfg.boards && r.status === "done" && !r.count) askRow(r); };
 
 // The marker on a row the other boards had nothing for.
 function skipMark(r) {
-  if (r.status !== "done" || r.count || r.second === "asking") return "";
+  if (r.multi || r.status !== "done" || r.count || r.second === "asking") return "";
   const tip = state.cfg.boards
     ? "We asked the other job boards for this one. Nothing there either, this role may not be published yet."
     : "We could not ask the other job boards for this one, no API key.";
@@ -588,13 +750,11 @@ function renderBoards() {
   const busy = state.boards.status === "asking";
   const clusters = clusterBoards(state.boards.items.filter((m) => m.job == null || m.job >= 3));
   const matchN = clusters.filter((c) => (c.loc ?? -1) >= 3).length;
-  const place = state.l.trim();
+  const place = state.search.l.trim();
   const cell = (v, cls) => `<td class="num"><span class="pill ${v != null ? cls : "sc-un"}">${v != null ? v.toFixed(1) : "–"}</span></td>`;
   const body = [];
   if (off) body.push(`<div class="hint">These boards are off. Add an API key and this search will ask them too, that is where jobs posted in the last few days usually show up first.</div>`);
-  if (busy) body.push(`<div class="hint busy">asking ${esc(list)} now… matching each role to the jobs you searched for, results appear here as they arrive.</div>`);
   if (state.boards.failed) body.push(`<div class="hint warn">⚠ ${state.boards.failed} of the ${state.watch.length} boards did not answer just now — their roles are the ones from the last time they did. Try again in a minute.</div>`);
-  if (state.boards.checkFailed) body.push(`<div class="hint warn">⚠ the open-roles check did not run just now — the live scores are the board copies' word. Try again in a minute.</div>`);
   const ck = state.boards.checkStats;
   if (ck) body.push(`<div class="hint${ck.gone ? " warn" : ""}">${ck.gone ? "⚠ " : ""}Checked ${ck.n} ${ck.n === 1 ? "role" : "roles"} that claim to be open: ${ck.live || 0} ${ck.live === 1 ? "is" : "are"} still open, ${ck.gone || 0} ${ck.gone === 1 ? "is" : "are"} closed, ${ck.unknown || 0} we could not confirm.</div>`);
   if (clusters.length && !off) {
@@ -622,7 +782,9 @@ function renderBoards() {
       <span class="pname" data-tip="The other job boards we ask for every search: ${esc(list)}.">Other job boards</span>
       <span class="counts ${busy ? "busy" : ""}">${off ? "off" : busy ? "…" : roles}</span>
       <span class="counts ${busy ? "busy" : ""}">${off || busy ? "—" : matchTxt}</span>
-      <span class="links"><button class="btn-sm ${busy ? "btn-busy" : ""}" data-tip="Asks the other job boards for results this search missed. Free, and repeated searches are cached."${off ? ' disabled style="opacity:.55"' : ""}>${busy ? "looking…" : "look on other boards ↻"}</button></span>
+      <span class="links"><button class="btn-sm ${busy ? "btn-busy" : ""}" data-tip="Asks the other job boards for results this search missed. A refresh can use paid requests."${off ? ' disabled style="opacity:.55"' : ""}>${busy ? "looking…" : "look on other boards ↻"}</button></span>
+      ${headerStatus(busy ? "Searching other job boards…" : "", state.boards.checked === "asking",
+        state.boards.checkFailed ? ["Posting check failed. Scores come from board copies."] : [])}
     </summary>
     <div class="pbody">${body.join("")}</div>
   </details>`;
@@ -644,26 +806,65 @@ function renderHistory() {
 }
 
 // ---- platforms CRUD ----
+const engineNames = { brave: "Brave", google: "Google", bing: "Bing" };
+function platformEngines(p) {
+  return p.builtin && !p.custom && Object.hasOwn(state.cfg.extraDomains || {}, p.id) ? Object.keys(engineNames) : ["brave"];
+}
+function disabledReason(p, engine) {
+  if (engine !== "brave" && state.cfg.extraDomains[p.id] !== p.domain.toLowerCase())
+    return `Requires ${state.cfg.extraDomains[p.id]}`;
+  if (!state.cfg[engine]) return `Requires ${engine === "brave" ? "BRAVE_API_KEY" : "BRIGHTDATA_SERP_API_KEY"} in .env`;
+  return "";
+}
+function activeEngines(p) {
+  return platformEngines(p).filter(engine => p.engines.includes(engine) && !disabledReason(p, engine));
+}
+function withChoices(p) {
+  const choices = Array.isArray(p.engines) ? p.engines : p.hidden ? [] : ["brave"];
+  return { ...p, engines: platformEngines(p).filter(engine => choices.includes(engine)) };
+}
 function savePlatforms() { lsSet(PLAT_KEY, state.platforms); }
-function renderPlatforms() {
-  $("#platList").innerHTML = state.platforms.map((p, i) => `
+function platformControls(p, i) {
+  const checkbox = engine => `<input type="checkbox" id="engine-${i}-${engine}" data-pi="${i}" data-engine="${engine}"
+    aria-label="${esc(p.name)}:${engineNames[engine]}" ${p.engines.includes(engine) ? "checked" : ""} ${disabledReason(p, engine) ? "disabled" : ""}>`;
+  const note = engine => disabledReason(p, engine) ? `<div class="hint">${esc(disabledReason(p, engine))}</div>` : "";
+  return `
     <div class="plat">
-      <input type="checkbox" data-pi="${i}" data-f="hidden" ${p.hidden ? "" : "checked"} title="visible in search">
+      ${checkbox("brave")}
       <span style="display:flex;gap:6px;align-items:center;min-width:0"><input type="text" data-pi="${i}" data-f="name" value="${esc(p.name)}" title="${esc(p.name)}" style="flex:1;min-width:48px">${p.region ? `<span class="region" title="${esc(p.region)}">${esc(p.region.includes("·") ? p.region.split("·").pop().trim() : p.region)}</span>` : ""}</span>
+      <label for="engine-${i}-brave">Brave</label>
       <input type="text" data-pi="${i}" data-f="domain" value="${esc(p.domain)}" title="${esc(p.domain)}">
       <button data-pi="${i}" data-f="del" title="remove">✕</button>
-    </div>`).join("");
-  $("#platSum").textContent = `Platforms (${state.platforms.filter((p) => !p.hidden).length}/${state.platforms.length} visible)`;
+      ${note("brave")}
+      ${platformEngines(p).slice(1).map(engine => `
+        <label class="extra">${checkbox(engine)}<span>${esc(p.name)}:${engineNames[engine]}</span><small>${esc(p.domain)}</small></label>
+        ${note(engine)}`).join("")}
+    </div>`;
+}
+function showActiveCount() {
+  const available = [...document.querySelectorAll("#platList [data-engine]:enabled")];
+  const toggle = $("#toggleEngines");
+  toggle.disabled = !available.length;
+  toggle.textContent = available.length && available.every(box => box.checked) ? "Clear all" : "Select all";
+  $("#paidEngines").hidden = !available.some(box => !box.checked && box.dataset.engine !== "brave");
+  const count = state.platforms.filter(p => activeEngines(p).length).length;
+  $("#platCount").textContent = `${count} active ${count === 1 ? "platform" : "platforms"}`;
+  $("#platSum").textContent = `Platforms (${count}/${state.platforms.length} active)`;
+  $("#noPlatforms").textContent = count ? "" : "Open Platforms and select an available engine to search a platform. Other job boards use separate settings.";
+}
+function renderPlatforms() {
+  $("#platList").innerHTML = state.platforms.map(platformControls).join("");
+  showActiveCount();
 }
 
 // ---- banner ----
 function renderBanner() {
   const miss = [];
-  if (!state.cfg.brave) miss.push('counts disabled, add BRAVE_API_KEY to .env (see README)');
+  if (!state.cfg.brave) miss.push('Brave disabled, add BRAVE_API_KEY to .env (see README)');
   if (!state.cfg.typesafe) miss.push('job filtering disabled, add TYPESAFE_API_KEY to .env');
   if (!state.cfg.boards) miss.push('other boards disabled, add one of OLLAMA_API_KEY, BRIGHTDATA_SERP_API_KEY, BRAVE_API_KEY to .env');
   $("#banner").textContent = miss.length ? "⚠ " + miss.join(" · ") : "";
-  $("#quotaHint").textContent = state.cfg.brave ? "Counts auto-fetch per platform (~1/sec), cached 24h, so repeat searches are free." : "";
+  $("#quotaHint").textContent = "Google and Bing each use one paid Bright Data request per platform. Google may retry once if terms change. Brave reads up to three pages. Results are cached for 24 hours per engine. Refresh bypasses the cache.";
 }
 
 // ---- events ----
@@ -675,8 +876,11 @@ $("#searchBtn").addEventListener("click", search);
 $("#rows").addEventListener("click", (e) => {
   if (e.target.classList.contains("rf")) {
     e.preventDefault(); // keep the row collapsed while refreshing
-    const r = state.rows.find((x) => x.query === e.target.dataset.q);
-    if (r) fetchRow(r, true);
+    const i = state.rows.findIndex(r => r.id === e.target.dataset.pid);
+    if (i >= 0) {
+      state.rows[i] = newRow(state.rows[i]);
+      fetchRow(state.rows[i], true);
+    }
   } else if (e.target.classList.contains("btn-sm")) {
     e.preventDefault();
     runBoards(true); // ask the other job boards again, fresh rather than cached
@@ -698,14 +902,27 @@ $("#sortBtns").addEventListener("click", (e) => {
   if (s) { state.sort = s; document.querySelectorAll("#sortBtns button[data-sort]").forEach((b) => b.classList.toggle("active", b.dataset.sort === s)); renderRows(); }
 });
 $("#openAll").addEventListener("click", () => {
-  // ponytail: staggered window.open; popup blockers cap this — rows open individually
-  state.rows.forEach((r, i) => setTimeout(() => window.open(r.bUrl, "_blank"), i * 150));
+  const urls = state.rows.flatMap(r => r.engines.map(engine => manualUrl(r, engine)));
+  if (!urls.length || !confirm(`Open ${urls.length} search ${urls.length === 1 ? "tab" : "tabs"} for the displayed search?`)) return;
+  for (const url of urls) window.open(url, "_blank", "noopener");
+});
+$("#toggleEngines").addEventListener("click", () => {
+  const select = !!$("#platList [data-engine]:enabled:not(:checked)");
+  for (const p of state.platforms) {
+    p.engines = platformEngines(p).filter(engine => disabledReason(p, engine) ? p.engines.includes(engine) : select);
+  }
+  savePlatforms(); renderPlatforms();
 });
 $("#platList").addEventListener("change", (e) => {
   const p = state.platforms[+e.target.dataset.pi], f = e.target.dataset.f;
   if (!p) return;
-  if (f === "hidden") p.hidden = !e.target.checked;
-  else p[e.target.dataset.f] = e.target.value.trim();
+  const engine = e.target.dataset.engine;
+  if (engine) {
+    p.engines = platformEngines(p).filter(name => name === engine ? e.target.checked : p.engines.includes(name));
+    savePlatforms(); showActiveCount();
+    return;
+  }
+  p[f] = e.target.value.trim();
   savePlatforms(); renderPlatforms();
 });
 $("#platList").addEventListener("click", (e) => {
@@ -717,13 +934,13 @@ $("#platList").addEventListener("click", (e) => {
 $("#padd").addEventListener("click", () => {
   const d = $("#pd").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   if (!d) return;
-  state.platforms.push({ id: "c" + Date.now(), name: $("#pn").value.trim() || d, domain: d, region: "", builtin: false, custom: true, hidden: false });
+  state.platforms.push(withChoices({ id: "c" + Date.now(), name: $("#pn").value.trim() || d, domain: d, region: "", builtin: false, custom: true }));
   $("#pn").value = $("#pd").value = "";
   savePlatforms(); renderPlatforms();
 });
 $("#restoreBtn").addEventListener("click", async () => {
   if (!confirm("Reset platforms to the built-in defaults? Custom entries will be removed.")) return;
-  state.platforms = await fetch("/api/platforms").then((r) => r.json());
+  state.platforms = (await fetch("/api/platforms").then((r) => r.json())).map(withChoices);
   savePlatforms(); renderPlatforms();
 });
 $("#histList").addEventListener("click", (e) => {
@@ -753,21 +970,21 @@ document.addEventListener("change", (e) => {
 (async () => {
   state.watchReady = fetch("/api/watch").then((r) => r.json()).catch(() => []);
   state.cfg = await fetch("/api/config").then((r) => r.json());
+  if (!state.cfg.extraDomains) {
+    $("#banner").textContent = "Restart node server.mjs and reload this page to enable engine selection. Your saved choices are unchanged.";
+    for (const control of document.querySelectorAll("aside input, aside button")) control.disabled = true;
+    return;
+  }
   state.watch = await state.watchReady;
   const serverPlats = await fetch("/api/platforms").then((r) => r.json());
   const savedPlats = lsGet(PLAT_KEY, null);
-  if (Array.isArray(savedPlats) && savedPlats.length) {
-    // server is truth for built-ins (heals stale or blank cached names); customs and visible toggles survive
-    state.platforms = serverPlats.map((sp) => {
-      const o = savedPlats.find((p) => p.domain === sp.domain);
-      return o ? { ...sp, hidden: o.hidden } : sp;
-    });
-    for (const c of savedPlats) if (!serverPlats.some((p) => p.domain === c.domain)) state.platforms.push(c);
-  } else {
-    state.platforms = serverPlats;
-  }
+  // Rebuild engine rows from each saved platform. Removed platforms stay removed.
+  state.platforms = (Array.isArray(savedPlats) ? savedPlats : serverPlats).map(p => {
+    if (p.custom || p.builtin === false) return withChoices(p);
+    const original = serverPlats.find(sp => sp.id === p.id) || serverPlats.find(sp => sp.domain === p.domain);
+    return withChoices(original ? { ...original, ...p, id: original.id, builtin: true } : p);
+  });
   savePlatforms();
-  $("#platCount").textContent = state.platforms.length;
   renderBanner(); renderPlatforms(); renderHistory(); renderBoardsNote(); renderBoards();
 })();
 </script>

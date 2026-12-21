@@ -1,10 +1,13 @@
 # ATS Search Tool
 
-Local job-search command center: enter role keywords + optional location, see
-**AI-graded matches across 29 ATS job-board platforms** on one page — links
-open on Brave, and TypeSafe grades every match on four axes.
+Search 29 job platforms from one page. Choose Brave, Google or Bing for
+Ashby, Workday (wd1), Workday (wd3) and BambooHR. The other platforms have
+one Brave checkbox each. TypeSafe can score the matches.
 
-Runs 100% locally. Only leaves your machine: search queries to Brave/TypeSafe.
+The app runs locally. It sends search terms to configured search providers
+and, when grading is enabled, terms and result text to TypeSafe. Posting
+checks contact job sites and can use Ollama for board copies. API keys stay
+on the server. Your history and reviewed links stay in this browser.
 
 ![alt text](assets/screenshot.jpg)
 
@@ -15,7 +18,7 @@ Runs 100% locally. Only leaves your machine: search queries to Brave/TypeSafe.
 Anyone job-hunting in Australia who suspects the good roles are not on Seek.
 Built around one question: what is on the employer's own board right now?
 
-- **Morning scan** — one search covers 29 boards, counts fill in live.
+- **Morning scan** — one search can cover 29 platforms. Counts appear as results arrive.
 - **Hidden market** — government, university and niche boards that never sync to big platforms.
 - **Freshness check** — expanding a row re-reads the actual posting pages: location, still-open, gone-flagged.
 - **Niche roles** — boolean OR mode catches jobs big boards mislocate or never list.
@@ -25,8 +28,38 @@ Built around one question: what is on the employer's own board right now?
 A one-page explorer for **direct-employer postings** — the obscure jobs that
 Seek, LinkedIn and Indeed don't surface. Roles often live only on a company's
 Applicant Tracking System (ATS): Greenhouse, Lever, Workday, government boards.
-This tool runs one Brave `site:` search per platform, then expands any platform
-row into a ranked match list.
+Each selected engine searches the platform's domain. Expand a platform to see
+its links and the engine labels beside each result.
+
+### Choose engines under Platforms
+
+Brave starts checked. Each checkbox works independently, including the two
+Workday domains. The app counts a platform once if at least one checked engine
+is available. Hidden platforms from older settings start with every box clear.
+Restore defaults removes custom entries and resets the built-ins to Brave only.
+
+For example, select Ashby, Ashby:Google and Ashby:Bing. Search for
+**QA Automation Engineer** with **remote** as the location. Each engine gets
+`site:jobs.ashbyhq.com "QA Automation Engineer" remote`. A posting that several
+engines find appears once with all their labels and one review checkbox.
+The Ashby application link counts as the same posting. An employer's general
+careers page remains separate.
+
+- Brave asks for up to three pages of 20 results per platform.
+- Google and Bing each use one paid Bright Data request per selected platform.
+  Google can use a second paid request if the reported search changes the
+  domain restriction, quoted terms, OR operator or location. The retry keeps
+  the original query and drops the country and language settings. Missing
+  query information, a timeout or zero results alone never trigger it.
+- These four platforms run only the selected engines. Google and Bing require
+  their original domains. Other platforms can still try the separate board
+  providers after an empty Brave result. **Other job boards** uses its own
+  settings and can run even with all platform engines unchecked.
+- Changes apply to the next search. History uses the current checkboxes.
+  **↻** repeats the displayed platform search and bypasses its cache.
+  Engine links open the same query in your browser. **Open all in tabs**
+  confirms the number of tabs before opening one per displayed platform
+  and selected engine.
 
 ### The whole flow on one picture
 
@@ -36,7 +69,7 @@ flowchart TD
     U --> B
 
     subgraph S1["the platforms — Greenhouse, Lever, Workday and 26 more"]
-        P["each platform gets one scoped search:<br/>site:boards.greenhouse.io 'qa engineer' Sydney"] --> A["the AI reads every snippet:<br/>an open QA Engineer role in Sydney?"]
+        P["each selected engine searches one platform:<br/>site:boards.greenhouse.io 'qa engineer' Sydney"] --> A["the AI reads every snippet:<br/>an open QA Engineer role in Sydney?"]
         A --> R["Greenhouse lands as 13 pages · 11 jobs;<br/>lever.co as 40+ · 31 — each match graded 0–4"]
     end
 
@@ -53,7 +86,7 @@ flowchart TD
     O{"what the page says"} -->|"still open"| O1["Transport for NSW · Hybrid QA Test Engineer<br/>keeps its live score"]
     O -->|"'…this job has recently been<br/>taken offline.'"| O2["that row flags 'no longer open'<br/>and its live score drops to 0"]
     O -->|"a bot wall nobody could read"| O3["– could not confirm;<br/>no stale numbers"]
-    R --> CACHE["everything is cached for 24 hours —<br/>the same search tomorrow asks nothing"]
+    R --> CACHE["reuse successful searches<br/>for up to 24 hours"]
     M --> CACHE
 ```
 
@@ -61,8 +94,8 @@ Each platform row shows:
 
 | Column | Meaning |
 | ------ | ------- |
-| pages  | result pages for `site:<domain> <keywords>` (exact ≤ 60, then `60+`) |
-| jobs   | matches the AI counts as real, open postings |
+| pages  | Distinct links found. Partial counts mean more results may exist, a link was skipped or a provider failed. |
+| jobs   | Distinct results with a job score of at least 3 out of 4. Partial counts cover only returned links. |
 | row ↗  | ranked matches, each graded 0 (poor) to 4 (strong) on four axes |
 
 Failures stay visible. Blocked or unreachable postings are labelled with the
@@ -80,61 +113,49 @@ task: type keywords, click Search, expand the rows that scored.
 
 ```sh
 # 1. keys
-cp .env.example .env    # BRAVE_API_KEY for counts; TYPESAFE_API_KEY enables AI grading
+cp .env.example .env    # Add a search key and optionally a TypeSafe key
 
 # 2. run (Node >= 18, zero dependencies)
 node server.mjs         # → http://localhost:8787
 ```
 
-> **Note:** without a Typesafe key the tool still generates all platform
-> links and raw page counts — grading simply stays off.
-
-Free tier: 2,000 Brave queries/month, about 1–3 per platform per uncached
-search (29 platforms ≈ 30–90 calls ≈ 30–60 uncached searches/month).
+Restart the server after changing keys or updating the app. Reload the page.
+With only a Bright Data key, select Google or Bing under Platforms.
+If TypeSafe is unavailable, the links and page counts still work. The header
+reports unavailable scores and job counts.
 
 ## How grading works
 
-Two passes, both fed by Brave results and the posting pages themselves:
+The app scores a posting once per platform even when several engines return it.
 
 1. **Snippet pass** (one batched call per platform): every result is graded
    `rel` (keyword relevance) and `job` (is this an individual posting for an
    open role? `job ≥ 3` counts toward `jobs`).
-2. **Verify pass** (when you expand a row): each promising match's posting
-   page is fetched, stripped to text and re-graded for `loc` (location fit)
+2. **Verify pass** (when you expand a row): up to ten top-ranked
+   posting pages are fetched, stripped to text and re-graded for `loc` (location fit)
    and `live` (still live now?). A deterministic gone-check runs first:
    known ATS redirect patterns dead postings emit are recognized before the
    AI is even asked.
 
-- Counts are cached 24h per (query, platform) — repeat searches are instant
-  and free. `↻` on a row force-refreshes that platform and clears its verify
-  cache.
+- Successful results are cached in this browser for 24 hours per platform,
+  engine, full query and search settings. Adding Google reuses cached Brave
+  results. Clearing Brave removes links and labels contributed only by Brave.
+  Failed requests can run again on the next search.
 - A separate AI score for keywords vs location is deliberate: run-to-run
   variance is ±0.3–0.5; scores are a signal, not a verdict.
 
 <details>
 <summary><strong>What do you need to be able to use it?</strong></summary>
 
-Two keys in `.env` (copy `.env.example`):
+Copy `.env.example` to `.env`. Choose the services you want to use.
 
-- `BRAVE_API_KEY` — powers the counts (free tier: 2,000 queries/month) and
-  the boards chain's last engine.
-- `TYPESAFE_API_KEY` — powers the AI grading. Optional: without it you still get all platform links and raw page counts.
-
-A third key is optional too:
-
-- `OLLAMA_API_KEY` — powers the boards search's first engine and the Ollama
-  fetch tier of the open-roles check. Any one of the three search keys turns
-  the boards on; a config with none of them leaves the boards off, and the
-  section's note names the keys that work.
-
-A fourth key is optional too, and serves the same section:
-
-- `BRIGHTDATA_SERP_API_KEY` — when Ollama is rate-limited or down, the second
-  search falls back to Bright Data's SERP API, which serves Google's index
-  (roles Ollama and Brave have not crawled). `BRIGHTDATA_SERP_ZONE` holds the
-  zone name from your Bright Data dashboard (`serp_api1` by default). Without
-  it a rate-limited Ollama just means that board search reports "did not
-  answer" for the moment.
+- `BRAVE_API_KEY` enables Brave and the last provider for Other job boards.
+- `BRIGHTDATA_SERP_API_KEY` enables Google and Bing on the four supported
+  platforms and Google for Other job boards. Set `BRIGHTDATA_SERP_ZONE`
+  to your zone name if it differs from `serp_api1`.
+- `TYPESAFE_API_KEY` enables scoring and the platform posting checks.
+- `OLLAMA_API_KEY` enables the first provider for Other job boards and
+  helps check board copies.
 
 The grading engine is **JEV**, a scoring model from TypeSafe. It is not a
 traditional LLM. It does not generate text, and it does not chat. You give it
@@ -154,8 +175,9 @@ Scores 0–4 per axis; 0 (poor) to 4 (strong). `rel`, `job` and the first look a
 posting pages for the full grade.
 
 **One scoring call, input and output.** The tool sends your search plus every
-result of one platform in a single request, with two questions per result. For
-`qa engineer, Sydney` and one Greenhouse result, the input is:
+new result of one platform in a single request. This example shows two of
+the four scoring questions for one Greenhouse result in a search for
+`qa engineer, Sydney`.
 
 ```json
 {
@@ -200,7 +222,7 @@ parallel.
 ```text
 ats-search-tool/
 ├── server.mjs            # zero-dependency HTTP server: APIs, verify pass, page text
-├── lib.mjs               # query building, paged Brave counting, the second
+├── lib.mjs               # query building, Brave, Google, Bing, the second
 │                           search's engine chain, board-row parsing, the reader
 │                           chain behind the gone-checks
 ├── index.html            # the whole UI (single file)
@@ -236,8 +258,7 @@ section below the platform rows:
 
 - The page text comes back with the results, so a posting behind a bot wall is
   readable and its location and posting date can be scored.
-- The same grading that scores a platform row scores these, with no extra
-  model call and no extra tokens. The second search is a search, not a chat.
+- When enabled, TypeSafe also scores each board's results.
 - One role is one row, even when it is listed on three boards. The row says
   which boards it was found on.
 - A row that is a board's copy of a posting is marked "from a board copy", and
@@ -245,8 +266,8 @@ section below the platform rows:
 - The board round runs on the quota you give it: Ollama on your monthly
   Ollama Cloud quota, Bright Data per request, and a Brave-only config spends
   boards from its Brave account (a board search is a paged crawl — up to ~12
-  Brave calls per search). The results are cached for 24 hours, so a repeated
-  search asks nothing again.
+  Brave calls per search). Board search results are cached for 24 hours.
+  Posting checks and manual refreshes may make additional requests.
 
 The boards to ask are in `config.json` (gitignored) if you want to change them.
 The defaults live in `lib.mjs`. The second search tries its providers in a
@@ -288,20 +309,12 @@ claim to be open: 2 are still open, 1 is closed, 0 we could not confirm."
 
 ## Features
 
-- Full platform CRUD: add/edit/hide/remove + restore defaults (localStorage;
-  server data always heals stale built-in entries)
+- Add, edit or remove platforms and restore defaults. This browser remembers your choices.
 - Boolean OR mode (comma-separated keyword variants), optional location
 - Search history: last 50, click to re-run, clear
 - Sort by `pages` or `jobs` (default: jobs); open-state preserved across sorts
 - Open all in tabs (popup blockers may cap this — rows open individually)
 - Reviewed marks: an ✓ checkbox per match ("n of N reviewed" per row) stored in the browser, keyed by URL — survives re-searches and refreshes
-
-## Why no Bing/Google totals
-
-Bing's HTML total ("About N results") was verified unreliable from scripted
-HTTP: it ignored `site:`, returned unrelated pages (wikipedia, degree symbols),
-and gave 65 → 6,570 for the same query across runs. Google needs JS + captchas.
-So totals come from paging the Brave API you already trust.
 
 ## Blocks (reusable scripts)
 
@@ -312,14 +325,15 @@ caveman-blocks verify brave-count   # needs BRAVE_API_KEY in .env or env
 
 ## Troubleshooting
 
-- **"no Brave key" on rows** — add `BRAVE_API_KEY` to `.env`, restart server.
+- **Disabled engine** — check the key or domain shown beside its checkbox.
+  Restart the server and reload after editing `.env`.
 - **Grading missing** — no `TYPESAFE_API_KEY`; raw page counts still work.
 - **✕ with "bot check"** — the ATS (or its CDN) refused scripted fetches; open
   the row's links in the browser instead.
 
 ## Roadmap (not built)
 
-- Stop button for an in-flight search (the scan currently locks the page ~30s)
+- Stop button for an in-flight search
 - Shareable URL state (keywords/location/sort survive reload)
 - Suggested keywords + long-tail keywords via a cheap OpenRouter LLM
 
